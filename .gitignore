@@ -1,0 +1,40 @@
+# Python bytecode and caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Virtual environments
+.venv/
+venv/
+ENV/
+env/
+
+# Local Hugging Face cache (kept on D: drive)
+.hf_cache/
+
+# Persisted Chroma vector store (rebuilt by scripts/partD_build_index.py)
+chroma_store/
+
+# Runtime prediction logs (generated when API runs)
+logs/
+logs/predictions.jsonl
+
+# Jupyter notebooks and plots (prohibited by repository rules)
+*.ipynb
+.ipynb_checkpoints/
+*.png
+*.jpg
+*.jpeg
+*.pdf
+
+# OS and IDE files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*.swo
+.env
