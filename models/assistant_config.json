@@ -1,0 +1,7 @@
+{
+  "llm_model": "Qwen/Qwen2.5-0.5B-Instruct",
+  "embedding_model": "sentence-transformers/all-MiniLM-L6-v2",
+  "cross_encoder_model": "cross-encoder/ms-marco-MiniLM-L-6-v2",
+  "best_retriever": "reranked",
+  "similarity_threshold": 0.3
+}
