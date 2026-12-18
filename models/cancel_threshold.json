@@ -1,0 +1,12 @@
+{
+  "chosen_model": "(e) XGBoost (scale_pos_weight)",
+  "model_key": "xgb_weighted",
+  "threshold": 0.61,
+  "high_risk_threshold": 0.76,
+  "cost_fn_inr": 120.0,
+  "cost_fp_inr": 15.0,
+  "oof_cost_per_1000_at_threshold": 5650.08,
+  "test_cost_per_1000_at_threshold": 5380.43,
+  "test_cost_per_1000_at_0_50": 5574.83,
+  "test_pr_auc": 0.3534
+}
