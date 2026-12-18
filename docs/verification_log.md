@@ -140,23 +140,63 @@ EXIT=0
 
 ---
 
-## 5. Container Packaging (`Dockerfile`) and Local Uvicorn `/health` Verification
+## 5. Container Packaging (`Dockerfile`), `docker build`, `docker run`, and `/health` Verification
 
-**Docker execution note:** Docker Desktop (`com.docker.service` / WSL2 backend) was stopped on the host machine and could not be started without interactive desktop elevation, so the Docker image build (`docker build -t zomato-order-intel:v1 .`) could not be executed inside this session. Per the project's free-path fallback guidance, the complete `Dockerfile` (using `python:3.12-slim`, layer-cached `requirements.txt` with the CPU PyTorch wheel index, `data/restaurants.csv` for `build_features`, and `uvicorn app.main:app --host 0.0.0.0 --port 8000`) and `.dockerignore` are committed in the repository, and the exact same FastAPI service was started locally with Uvicorn and verified against `/health` and `/`. Inside a clean container without the gitignored `chroma_store/` or Hugging Face cache, `POST /support/ask` degrades gracefully and returns `I don't have information about that. Please contact support.` with `refused: true`.
+The container image was built from `Dockerfile` (`python:3.12-slim`, layer-cached `requirements.txt` with the CPU PyTorch wheel index, `data/restaurants.csv` included for `build_features`, and Uvicorn on `0.0.0.0:8000`) and verified live on Docker Desktop (`desktop-linux`). Note: because `chroma_store/` and the Hugging Face cache are gitignored and intentionally absent from the slim container image, `/support/ask` inside the container degrades gracefully by returning `I don't have information about that. Please contact support.` with `refused: true`, while `/health`, `/info`, `/predict/eta`, and `/predict/cancel-risk` serve at full parity.
 
-Command (local Uvicorn serving equivalent to container `CMD`):
+### 5a. Docker Image Build
+
+Command:
 ```text
-PYTHONPATH=. python -m uvicorn app.main:app --host 0.0.0.0 --port 8000
+docker build -t zomato-order-intel:v1 .
 ```
 
-Verbatim startup and `/health` check output:
+Verbatim key build output:
 ```text
-INFO:     Started server process [19968]
+#0 building with "desktop-linux" instance using docker driver
+#5 [ 1/12] FROM docker.io/library/python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+#7 [ 2/12] WORKDIR /app
+#8 [ 3/12] COPY requirements.txt .
+#9 [ 4/12] RUN pip install --no-cache-dir -r requirements.txt
+#9 1.125 Looking in indexes: https://pypi.org/simple, https://download.pytorch.org/whl/cpu
+#9 167.9 Successfully installed ... fastapi-0.168.3 ... scikit-learn-1.10.0 ... shap-0.54.1 ... torch-2.16.0+cpu ... transformers-5.27.1 ... uvicorn-0.58.0 ... xgboost-3.4.1 ...
+#10 [ 5/12] COPY src/ ./src/
+#11 [ 6/12] COPY app/ ./app/
+#12 [ 7/12] COPY guardrails/ ./guardrails/
+#13 [ 8/12] COPY mlops/ ./mlops/
+#14 [ 9/12] COPY prompts/ ./prompts/
+#15 [10/12] COPY models/ ./models/
+#16 [11/12] COPY data/restaurants.csv ./data/restaurants.csv
+#17 [12/12] COPY data/help_center.json ./data/help_center.json
+#18 naming to docker.io/library/zomato-order-intel:v1 done
+```
+
+Image inspection (`docker images zomato-order-intel:v1`):
+```text
+IMAGE                   ID             DISK USAGE   CONTENT SIZE   EXTRA
+zomato-order-intel:v1   78b134efb5ef       3.32GB          848MB
+```
+
+### 5b. Container Run and Live `/health` + Prediction Checks
+
+Commands:
+```text
+docker run -d --rm -p 8000:8000 --name zomato-api-check zomato-order-intel:v1
+curl -s http://127.0.0.1:8000/health
+```
+
+Verbatim responses and container logs:
+```text
+GET /health -> {"status":"ok"}
+POST /predict/eta -> {"eta_minutes":59.95618561296701,"model_version":"eta-lasso-v1.0"}
+POST /predict/cancel-risk -> {"cancel_probability":0.24754613637924194,"flag":0,"threshold":0.61,"model_version":"cancel-xgb-v1.0"}
+
+--- docker logs zomato-api-check ---
+INFO:     Started server process [1]
 INFO:     Waiting for application startup.
 INFO:     Application startup complete.
 INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)
-INFO:     127.0.0.1:59762 - "GET /health HTTP/1.1" 200 OK
-GET /health -> {"status":"ok"}
-INFO:     127.0.0.1:59762 - "GET / HTTP/1.1" 200 OK
-GET / -> {"message":"Welcome to the Zomato Order Intelligence Platform API.","docs_note":"Use /health, /info, /predict/eta, /predict/cancel-risk, and /support/ask."}
+INFO:     172.17.0.1:53132 - "GET /health HTTP/1.1" 200 OK
+INFO:     172.17.0.1:53132 - "POST /predict/eta HTTP/1.1" 200 OK
+INFO:     172.17.0.1:53132 - "POST /predict/cancel-risk HTTP/1.1" 200 OK
 ```

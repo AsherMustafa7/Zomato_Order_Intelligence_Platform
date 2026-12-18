@@ -113,7 +113,7 @@ Every component runs on free, open-source local tooling with zero paid API keys 
 | Embedding model (Part D) | `sentence-transformers/all-MiniLM-L6-v2` (384-dim, unit-normalised). |
 | Cross-encoder re-ranker (Part D) | `cross-encoder/ms-marco-MiniLM-L-6-v2` via `sentence-transformers`. |
 | Vector store (Part D) | In-process persisted ChromaDB (`chroma_store/`, cosine distance `hnsw:space=cosine`), rebuilt by `scripts/partD_build_index.py`. |
-| Containerization (Part E) | `Dockerfile` (`python:3.12-slim`, CPU PyTorch wheel index, Uvicorn on `0.0.0.0:8000`) and `.dockerignore` committed. Because Docker Desktop (`com.docker.service`) was stopped on the host machine without interactive elevation during verification, the container build could not be executed in this shell; the exact same API was launched locally with Uvicorn and verified against `/health` (see `docs/verification_log.md`). |
+| Containerization (Part E) | `Dockerfile` (`python:3.12-slim`, CPU PyTorch wheel index, Uvicorn on `0.0.0.0:8000`) and `.dockerignore` built and verified live via Docker Desktop (`zomato-order-intel:v1`, content size `848 MB`, `GET /health -> {"status":"ok"}`, `POST /predict/eta` & `POST /predict/cancel-risk` HTTP `200`; verbatim output in `docs/verification_log.md`). |
 
 ---
 
